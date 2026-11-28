@@ -22,7 +22,7 @@ db.exec(`
     y INTEGER NOT NULL,
     type TEXT NOT NULL,
     hits_left INTEGER NOT NULL,
-    PRIMARY KEY (guild_id, user_id)
+    PRIMARY KEY (guild_id, user_id, mine, x, y)
   )
 `);
 
