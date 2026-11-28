@@ -13,6 +13,19 @@ db.exec(`
   )
 `);
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS mine_blocks (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    mine TEXT NOT NULL,
+    x INTEGER NOT NULL,
+    y INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    hits_left INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+  )
+`);
+
 const existing = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
 
 function addColumn(name, definition) {
@@ -33,5 +46,5 @@ function getUser(guildId, userId) {
     .prepare('SELECT * FROM users WHERE guild_id = ? AND user_id = ?')
     .get(guildId, userId);
 }
-console.log(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
+
 module.exports = { db, getUser };
