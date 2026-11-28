@@ -10,12 +10,34 @@ const BLOCK_HITS = {
     silver: 2,
     gold: 3,
     bedrock: 999
-}
+};
 
 const DEPTH_CHANCES = {
     shallow: { dirt: 60, stone: 25, coal: 10, copper: 5 },
     middle: { dirt: 35, stone: 30, coal: 10, copper: 12, silver: 6, bedrock: 7 },
     deep: { dirt: 20, stone: 30, coal: 8, copper: 10, silver: 12, gold: 8, bedrock: 12 }
+};
+
+function getZone(y) {
+    if (y < 10) return 'shallow';
+    else if (y < 30) return 'middle';
+    else return 'deep';
 }
 
-module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES };
+function pickWeighted(chances) {
+    let total = 0;
+    for (const count of Object.values(chances)) {
+        total = total + count;
+    }
+
+    let roll = Math.random() * total;
+
+    for (const [type, count] of Object.entries(chances)) {
+        roll -=count;
+        if (roll < 0) return type;
+    }
+
+    return 'dirt';
+}
+
+module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted };
