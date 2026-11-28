@@ -1,0 +1,21 @@
+const { db } = require('./db');
+
+const MINE_WIDTH = 7;
+
+const BLOCK_HITS = {
+    dirt: 1,
+    stone: 1,
+    coal: 1,
+    copper: 1,
+    silver: 2,
+    gold: 3,
+    bedrock: 999
+}
+
+const DEPTH_CHANCES = {
+    shallow: { dirt: 60, stone: 25, coal: 10, copper: 5 },
+    middle: { dirt: 35, stone: 30, coal: 10, copper: 12, silver: 6, bedrock: 7 },
+    deep: { dirt: 20, stone: 30, coal: 8, copper: 10, silver: 12, gold: 8, bedrock: 12 }
+}
+
+module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES };
