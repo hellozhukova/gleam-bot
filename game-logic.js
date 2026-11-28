@@ -39,9 +39,47 @@ function mineShards(guildId, userId) {
         'UPDATE users SET shards = shards + ?, energy = energy - 1 WHERE guild_id = ? AND user_id = ?'
     ).run(found, guildId, userId);
 
-    const updated = getUser(guildId, userId);
-    
-    return { ok: true, found, user: updated };
+    return { ok: true, found, user: getUser(guildId, userId) };
 }
 
-module.exports = { UPGRADE_BASE_COST, SHARD_PRICE, MAX_ENERGY, REGEN_MS, refreshEnergy, mineShards };
+function sellShards(guildId, userId) {
+    const user = getUser(guildId, userId);
+    if (user.shards === 0) {
+        return { ok: false, reason: 'no_shards', user };
+    }
+
+    const sold = user.shards;
+    const earned = sold * SHARD_PRICE;
+
+    db.prepare(
+        'UPDATE users SET coins = coins + ?, shards = 0 WHERE guild_id = ? AND user_id = ?'
+    ).run(earned, guildId, userId);
+
+    return { ok: true, sold, earned, user: getUser(guildId, userId) };
+}
+
+function upgradePickaxe(guildId, userId) {
+    const user = getUser(guildId, userId);
+    const cost = UPGRADE_BASE_COST * user.pickaxe;
+
+    if (user.coins < cost) {
+        return { ok: false, reason: 'not_enough_coins', cost, user };
+    }
+
+    db.prepare(
+        'UPDATE users SET coins = coins - ?, pickaxe = pickaxe + 1 WHERE guild_id = ? AND user_id = ?'
+    ).run(cost, guildId, userId);
+
+    return { ok: true, cost, user: getUser(guildId, userId) };
+}
+
+module.exports = {
+    UPGRADE_BASE_COST,
+    SHARD_PRICE,
+    MAX_ENERGY,
+    REGEN_MS,
+    refreshEnergy,
+    mineShards,
+    sellShards,
+    upgradePickaxe,
+};
