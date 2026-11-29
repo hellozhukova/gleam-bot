@@ -40,4 +40,20 @@ function pickWeighted(chances) {
     return 'dirt';
 }
 
-module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted };
+function generateRow(guildId, userId, mine, y) {
+    const zone = getZone(y);
+    const chances = DEPTH_CHANCES[zone];
+
+    const insert = db.prepare(
+        'INSERT OR IGNORE INTO mine_blocks (guild_id, user_id, mine, x, y, type, hits_left) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    );
+
+    let bedrockCount = 0;
+    for (let x = 0; x < MINE_WIDTH; x++) {
+        let type = pickWeighted(chances);
+        if (type === 'bedrock' && bedrockCount >= 3) { type = 'stone' };
+        insert.run(guildId, userId, mine, x, y, type, BLOCK_HITS[type]);
+    }
+}
+
+module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted, generateRow };
