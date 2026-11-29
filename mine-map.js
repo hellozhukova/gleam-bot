@@ -9,7 +9,8 @@ const BLOCK_HITS = {
     copper: 1,
     silver: 2,
     gold: 3,
-    bedrock: 999
+    bedrock: 999,
+    empty: 0
 };
 
 const DEPTH_CHANCES = {
@@ -51,9 +52,32 @@ function generateRow(guildId, userId, mine, y) {
     let bedrockCount = 0;
     for (let x = 0; x < MINE_WIDTH; x++) {
         let type = pickWeighted(chances);
-        if (type === 'bedrock' && bedrockCount >= 3) { type = 'stone' };
+        if (type === 'bedrock' && bedrockCount >= 3) { type = 'stone' }
         insert.run(guildId, userId, mine, x, y, type, BLOCK_HITS[type]);
+        if (type === 'bedrock') { bedrockCount++ }
     }
 }
 
-module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted, generateRow };
+function ensureRows(guildId, userId, mine, untilY) {
+    const row = db.prepare(
+        'SELECT MAX(y) AS maxY FROM mine_blocks WHERE guild_id = ? AND user_id = ? AND mine = ?'
+    ).get(guildId, userId, mine);
+    
+    let lastY = row.maxY;
+
+    if (lastY === null) {
+        const insert = db.prepare(
+            'INSERT OR IGNORE INTO mine_blocks (guild_id, user_id, mine, x, y, type, hits_left) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        for (let x = 0; x < MINE_WIDTH; x++) {
+            insert.run(guildId, userId, mine, x, 0, 'empty', BLOCK_HITS.empty);
+        }
+        lastY = 0;
+    }
+
+    for (let y = lastY + 1; y <= untilY; y++) {
+        generateRow(guildId, userId, mine, y);
+    }
+}
+
+module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted, generateRow, ensureRows };
