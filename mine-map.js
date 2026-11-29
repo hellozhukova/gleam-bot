@@ -80,4 +80,18 @@ function ensureRows(guildId, userId, mine, untilY) {
     }
 }
 
-module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted, generateRow, ensureRows };
+function getBlocks(guildId, userId, mine, from, to) {
+    const rows = db.prepare(
+        'SELECT x, y, type, hits_left FROM mine_blocks WHERE guild_id = ? AND user_id = ? AND mine = ? AND y BETWEEN ? AND ? ORDER BY y, x'
+    ).all(guildId, userId, mine, from, to);
+
+    return rows.map((b) => ({
+        x: b.x,
+        y: b.y,
+        type: b.type,
+        hitsLeft: b.hits_left,
+        dug: b.hits_left === 0,
+    }));
+}
+
+module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted, generateRow, ensureRows, getBlocks };
