@@ -81,6 +81,8 @@ function ensureRows(guildId, userId, mine, untilY) {
 }
 
 function getBlocks(guildId, userId, mine, from, to) {
+    ensureRows(guildId, userId, mine, to);
+
     const rows = db.prepare(
         'SELECT x, y, type, hits_left FROM mine_blocks WHERE guild_id = ? AND user_id = ? AND mine = ? AND y BETWEEN ? AND ? ORDER BY y, x'
     ).all(guildId, userId, mine, from, to);
