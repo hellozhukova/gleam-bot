@@ -1,8 +1,10 @@
 const express = require('express');
 const { refreshEnergy, MAX_ENERGY } = require('./game-logic');
+const { getBlocks, MINE_WIDTH } = require('./mine-map');
 
 const app = express();
 const PORT = 3000;
+const MAX_MAP_ROWS = 50;
 
 app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
@@ -11,7 +13,7 @@ app.get('/api/health', (req, res) => {
 app.get('/api/player', (req, res) => {
     const { guildId, userId } = req.query;
     if (!guildId || !userId) {
-        return res.status(400).json({ error: 'guildId and userId are required '});
+        return res.status(400).json({ error: 'guildId and userId are required' });
     }
 
     const user = refreshEnergy(guildId, userId);
@@ -21,8 +23,41 @@ app.get('/api/player', (req, res) => {
         maxEnergy: MAX_ENERGY,
         pickaxe: user.pickaxe,
         shards: user.shards,
-    })
-})
+    });
+});
+
+app.get('/api/map', (req, res) => {
+    const { guildId, userId } = req.query;
+    const mine = req.query.mine || 'copper_cave';
+    const from = Number(req.query.from || 0);
+    const to = Number(req.query.to || from + 19);
+
+    if (!guildId || !userId) {
+        return res.status(400).json({ error: 'guildId and userId are required' });
+    }
+    if (!Number.isInteger(from) || !Number.isInteger(to)) {
+        return res.status(400).json({ error: 'from and to must be whole numbers' });
+    }
+    if (from < 0) {
+        return res.status(400).json({ error: 'from must be 0 or more' });
+    }
+    if (to < from) {
+        return res.status(400).json({ error: 'to must be greater than or equal to from' });
+    }
+    if (to - from + 1 > MAX_MAP_ROWS) {
+        return res.status(400).json({ error: `You can load at most ${MAX_MAP_ROWS} rows at once` });
+    }
+
+    const blocks = getBlocks(guildId, userId, mine, from, to);
+
+    res.json({
+        mine,
+        width: MINE_WIDTH,
+        from,
+        to,
+        blocks,
+    });
+});
 
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
