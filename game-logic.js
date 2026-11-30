@@ -1,9 +1,12 @@
 const { db, getUser } = require('./db');
+const { ensureRows, getBlock, hasOpenNeighbor } = require('./mine-map');
 
 const UPGRADE_BASE_COST = 200;
 const SHARD_PRICE = 2;
 const MAX_ENERGY = 10;
 const REGEN_MS = 30 * 1000; // one energy every 30 sec
+const ORE_TYPES = ['coal', 'copper', 'silver', 'gold'];
+const LOOKAHEAD_ROWS = 20;
 
 function refreshEnergy(guildId, userId) {
     const user = getUser(guildId, userId);
@@ -73,6 +76,47 @@ function upgradePickaxe(guildId, userId) {
     return { ok: true, cost, user: getUser(guildId, userId) };
 }
 
+function hitBlock(guildId, userId, mine, x, y) {
+    const user = refreshEnergy(guildId, userId);
+    const block = getBlock(guildId, userId, mine, x, y);
+
+    if (!block) {
+        return { ok: false, reason: 'no_block', user };
+    } else if (block.hits_left === 0) {
+        return { ok: false, reason: 'already_dug', user };
+    } else if (block.type === 'bedrock') {
+        return { ok: false, reason: 'bedrock', user };
+    } else if (!hasOpenNeighbor(guildId, userId, mine, x, y)) {
+        return { ok: false, reason: 'not_reachable', user };
+    } else if (user.energy < 1) {
+        return { ok: false, reason: 'no_energy', user };
+    }
+
+    const newHits = Math.max(0, block.hits_left - user.pickaxe);
+
+    db.prepare (
+        'UPDATE mine_blocks SET hits_left = ? WHERE guild_id = ? AND user_id = ? AND mine = ? AND x = ? AND y = ?'
+    ).run(newHits, guildId, userId, mine, x, y);
+    db.prepare (
+        'UPDATE users SET energy = energy - 1 WHERE guild_id = ? AND user_id = ?'
+    ).run(guildId, userId);
+
+    const broken = newHits === 0;
+    const ore = broken && ORE_TYPES.includes(block.type) ? block.type : null;
+
+    if (broken) {
+        ensureRows(guildId, userId, mine, y + LOOKAHEAD_ROWS);
+    }
+
+    return {
+        ok: true,
+        block: { x, y, type: block.type, hitsLeft: newHits, dug: broken },
+        broken,
+        ore,
+        user: getUser(guildId, userId)
+    };
+}
+
 module.exports = {
     UPGRADE_BASE_COST,
     SHARD_PRICE,
@@ -82,4 +126,5 @@ module.exports = {
     mineShards,
     sellShards,
     upgradePickaxe,
+    hitBlock
 };
