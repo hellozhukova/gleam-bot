@@ -6,6 +6,12 @@ const SHARD_PRICE = 2;
 const MAX_ENERGY = 10;
 const REGEN_MS = 30 * 1000; // one energy every 30 sec
 const ORE_TYPES = ['coal', 'copper', 'silver', 'gold'];
+const ORE_PRICES = {
+    'coal': 2,
+    'copper': 5,
+    'silver': 12,
+    'gold': 30
+}
 const LOOKAHEAD_ROWS = 20;
 
 function refreshEnergy(guildId, userId) {
@@ -76,6 +82,25 @@ function upgradePickaxe(guildId, userId) {
     return { ok: true, cost, user: getUser(guildId, userId) };
 }
 
+function addOre(guildId, userId, ore, amount) {
+    db.prepare(
+        'INSERT INTO inventory (guild_id, user_id, ore, amount) VALUES (?, ?, ?, ?) ON CONFLICT (guild_id, user_id, ore) Do UPDATE SET amount = amount + excluded.amount'
+    ).run(guildId, userId, ore, amount);
+}
+
+function getInventory(guildId, userId) {
+    const rows = db.prepare(
+        'SELECT ore, amount FROM inventory WHERE guild_id = ? AND user_id = ?'
+    ).all(guildId, userId);
+
+    const inventory = {};
+    for (const row of rows) {
+        inventory[row.ore] = row.amount;
+    }
+
+    return inventory;
+}
+
 function hitBlock(guildId, userId, mine, x, y) {
     const user = refreshEnergy(guildId, userId);
     const block = getBlock(guildId, userId, mine, x, y);
@@ -104,6 +129,10 @@ function hitBlock(guildId, userId, mine, x, y) {
     const broken = newHits === 0;
     const ore = broken && ORE_TYPES.includes(block.type) ? block.type : null;
 
+    if (ore) {
+        addOre(guildId, userId, ore, 1);
+    }
+
     if (broken) {
         ensureRows(guildId, userId, mine, y + LOOKAHEAD_ROWS);
     }
@@ -117,14 +146,50 @@ function hitBlock(guildId, userId, mine, x, y) {
     };
 }
 
+function sellOre(guildId, userId, ore, amount) {
+    const user = getUser(guildId, userId);
+
+    if (!ORE_PRICES[ore]) { return { ok: false, reason: 'unknown_ore', user }; }
+
+    const row = db.prepare(
+        'SELECT amount FROM inventory WHERE guild_id = ? AND user_id = ? AND ore = ?'
+    ).get(guildId, userId, ore);
+
+    const have = row ? row.amount : 0;
+    if (have < amount) {
+        return { ok: false, reason: 'not_enough_ore', user };
+    }
+    const earned = amount * ORE_PRICES[ore];
+
+    db.prepare(
+        'UPDATE inventory SET amount = amount - ? WHERE guild_id = ? AND user_id = ? AND ore = ?'
+    ).run(amount, guildId, userId, ore);
+
+    db.prepare(
+        'UPDATE users SET coins = coins + ? WHERE guild_id = ? AND user_id = ?'
+    ).run(earned, guildId, userId);
+
+    return {
+        ok: true,
+        ore,
+        sold: amount,
+        earned,
+        inventory: getInventory(guildId, userId),
+        user: getUser(guildId, userId),
+    };
+}
+
 module.exports = {
     UPGRADE_BASE_COST,
     SHARD_PRICE,
     MAX_ENERGY,
     REGEN_MS,
+    ORE_PRICES,
     refreshEnergy,
     mineShards,
     sellShards,
     upgradePickaxe,
-    hitBlock
+    hitBlock,
+    getInventory,
+    sellOre,
 };
