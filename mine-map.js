@@ -96,4 +96,18 @@ function getBlocks(guildId, userId, mine, from, to) {
     }));
 }
 
-module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted, generateRow, ensureRows, getBlocks };
+function getBlock(guildId, userId, mine, x, y) {
+    return db.prepare(
+        'SELECT * FROM mine_blocks WHERE guild_id = ? AND user_id = ? AND mine = ? AND x = ? AND y = ?'
+    ).get(guildId, userId, mine, x, y);
+}
+
+function hasOpenNeighbor(guildId, userId, mine, x, y) {
+    const row = db.prepare(
+        'SELECT COUNT(*) AS count FROM mine_blocks WHERE guild_id = ? AND user_id = ? AND mine = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND hits_left = 0'
+    ).get(guildId, userId, mine, x - 1, x + 1, y - 1, y + 1);
+
+    return row.count > 0;
+}
+
+module.exports = { MINE_WIDTH, BLOCK_HITS, DEPTH_CHANCES, getZone, pickWeighted, generateRow, ensureRows, getBlocks, getBlock, hasOpenNeighbor };
