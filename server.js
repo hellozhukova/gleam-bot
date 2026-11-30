@@ -1,8 +1,9 @@
 const express = require('express');
-const { refreshEnergy, MAX_ENERGY } = require('./game-logic');
+const { refreshEnergy, MAX_ENERGY, hitBlock } = require('./game-logic');
 const { getBlocks, MINE_WIDTH } = require('./mine-map');
 
 const app = express();
+app.use(express.json());
 const PORT = 3000;
 const MAX_MAP_ROWS = 50;
 
@@ -56,6 +57,31 @@ app.get('/api/map', (req, res) => {
         from,
         to,
         blocks,
+    });
+});
+
+app.post('/api/hit', (req, res) => {
+    const { guildId, userId } = req.body;
+    const mine = req.body.mine || 'copper_cave';
+
+    if (!guildId || !userId) {
+        return res.status(400).json({ error: 'guildId and userId are required' }); 
+    }
+    if (!Number.isInteger(x) || !Number.isInteger(y)) {
+        return res.status(400).json({ error: 'x and y must be whole numbers' });
+    }
+
+    const result = hitBlock(guildId, userId, mine, x, y);
+    if (!result.ok) {
+        return res.status(400).json({ error: result.reason });
+    }
+
+    res.json({
+        block: result.block,
+        broken: result.broken,
+        ore: result.ore,
+        energy: result.user.energy,
+        maxEnergy: MAX_ENERGY,
     });
 });
 
