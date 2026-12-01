@@ -1,5 +1,5 @@
 const express = require('express');
-const { refreshEnergy, MAX_ENERGY, hitBlock, getInventory, sellOre } = require('./game-logic');
+const { refreshEnergy, MAX_ENERGY, hitBlock, getInventory, sellOre, PICKAXE_RECIPES, upgradePickaxeWithOre } = require('./game-logic');
 const { getBlocks, MINE_WIDTH } = require('./mine-map');
 
 const app = express();
@@ -26,6 +26,7 @@ app.get('/api/player', (req, res) => {
         pickaxe: user.pickaxe,
         shards: user.shards,
         inventory: getInventory(guildId, userId),
+        nextUpgrade: PICKAXE_RECIPES[user.pickaxe + 1] || null,
     });
 });
 
@@ -117,6 +118,25 @@ app.post('/api/sell', (req, res) => {
         inventory: result.inventory,
     });
 });
+
+app.post('/api/upgrade', (req, res) => {
+    const { guildId, userId } = req.body;
+
+    if (!guildId || !userId) {
+        return res.status(400).json({ error: 'guildId and Userid are required' });
+    }
+
+    const result = upgradePickaxeWithOre(guildId, userId);
+    if (!result.ok) {
+        return res.status(400).json({ error: result.reason });
+    }
+
+    res.json({
+        level: result.level,
+        spent: result.spent,
+        inventory: result.inventory,
+    })
+})
 
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
