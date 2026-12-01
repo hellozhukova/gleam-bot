@@ -12,6 +12,12 @@ const ORE_PRICES = {
     'silver': 12,
     'gold': 30
 }
+const PICKAXE_RECIPES = {
+    2: { coal: 10, copper: 5 },
+    3: { copper: 20, silver: 5 },
+    4: { silver: 10, gold: 3 },
+    5: { silver: 20, gold: 10 },
+}
 const LOOKAHEAD_ROWS = 20;
 
 function refreshEnergy(guildId, userId) {
@@ -179,6 +185,43 @@ function sellOre(guildId, userId, ore, amount) {
     };
 }
 
+function upgradePickaxeWithOre(guildId, userId) {
+    const user = getUser(guildId, userId);
+    const inventory = getInventory(guildId, userId);
+    const nextLevel = user.pickaxe + 1;
+
+    const recipe = PICKAXE_RECIPES[nextLevel];
+    if (!recipe) {
+        return { ok: false, reason: 'max_level', user };
+    }
+
+    for (const [ore, need] of Object.entries(recipe)) {
+        const have = inventory[ore] || 0;
+
+        if (have < need) {
+            return { ok: false, reason: 'not_enough_ore', recipe, inventory, user };
+        }
+    }
+
+    for (const [ore, need] of Object.entries(recipe)) {
+        db.prepare(
+            'UPDATE inventory SET amount = amount - ? WHERE guild_id = ? AND user_id = ? AND ore = ?'
+        ).run(need, guildId, userId, ore);
+    }
+
+    db.prepare(
+        'UPDATE users SET pickaxe = pickaxe + 1 WHERE guild_id = ? AND user_id = ?'
+    ).run(guildId, userId);
+
+    return {
+        ok: true,
+        level: nextLevel,
+        spent: recipe,
+        inventory: getInventory(guildId, userId),
+        user: getUser(guildId, userId),
+    };
+}
+
 module.exports = {
     UPGRADE_BASE_COST,
     SHARD_PRICE,
@@ -192,4 +235,6 @@ module.exports = {
     hitBlock,
     getInventory,
     sellOre,
+    PICKAXE_RECIPES,
+    upgradePickaxeWithOre,
 };
