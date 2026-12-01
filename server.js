@@ -138,6 +138,19 @@ app.post('/api/upgrade', (req, res) => {
     })
 })
 
+app.use((req, res) => {
+    return res.status(404).json({ error: 'not_found' });
+})
+
+app.use((err, req, res, next) => {
+    if (err.type === 'entity.parse.failed') {
+        return res.status(400).json({ error: 'invalid_json' });
+    }
+
+    console.log(err);
+    return res.status(500).json({ error: 'server_error' });
+})
+
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
 });
