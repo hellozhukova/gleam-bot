@@ -56,5 +56,5 @@ function getUser(guildId, userId) {
     .prepare('SELECT * FROM users WHERE guild_id = ? AND user_id = ?')
     .get(guildId, userId);
 }
-console.log(db.prepare('PRAGMA table_info(inventory)').all().map((c) => c.name));
+
 module.exports = { db, getUser };
