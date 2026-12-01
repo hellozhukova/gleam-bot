@@ -1,9 +1,10 @@
 const express = require('express');
-const { refreshEnergy, MAX_ENERGY, hitBlock } = require('./game-logic');
+const { refreshEnergy, MAX_ENERGY, hitBlock, getInventory, sellOre } = require('./game-logic');
 const { getBlocks, MINE_WIDTH } = require('./mine-map');
 
 const app = express();
 app.use(express.json());
+
 const PORT = 3000;
 const MAX_MAP_ROWS = 50;
 
@@ -24,15 +25,18 @@ app.get('/api/player', (req, res) => {
         maxEnergy: MAX_ENERGY,
         pickaxe: user.pickaxe,
         shards: user.shards,
+        inventory: getInventory(guildId, userId),
     });
 });
 
 app.get('/api/map', (req, res) => {
+    // 1. take the order: read all parameters
     const { guildId, userId } = req.query;
     const mine = req.query.mine || 'copper_cave';
     const from = Number(req.query.from || 0);
     const to = Number(req.query.to || from + 19);
 
+    // 2. check the order
     if (!guildId || !userId) {
         return res.status(400).json({ error: 'guildId and userId are required' });
     }
@@ -49,8 +53,10 @@ app.get('/api/map', (req, res) => {
         return res.status(400).json({ error: `You can load at most ${MAX_MAP_ROWS} rows at once` });
     }
 
+    // 3. kitchen: get the blocks
     const blocks = getBlocks(guildId, userId, mine, from, to);
 
+    // 4. serve the answer
     res.json({
         mine,
         width: MINE_WIDTH,
@@ -61,11 +67,11 @@ app.get('/api/map', (req, res) => {
 });
 
 app.post('/api/hit', (req, res) => {
-    const { guildId, userId } = req.body;
+    const { guildId, userId, x, y } = req.body;
     const mine = req.body.mine || 'copper_cave';
 
     if (!guildId || !userId) {
-        return res.status(400).json({ error: 'guildId and userId are required' }); 
+        return res.status(400).json({ error: 'guildId and userId are required' });
     }
     if (!Number.isInteger(x) || !Number.isInteger(y)) {
         return res.status(400).json({ error: 'x and y must be whole numbers' });
@@ -82,6 +88,33 @@ app.post('/api/hit', (req, res) => {
         ore: result.ore,
         energy: result.user.energy,
         maxEnergy: MAX_ENERGY,
+    });
+});
+
+app.post('/api/sell', (req, res) => {
+    const { guildId, userId, ore, amount } = req.body;
+
+    if (!guildId || !userId) {
+        return res.status(400).json({ error: 'guildId and userId are required' });
+    }
+    if (typeof ore !== 'string') {
+        return res.status(400).json({ error: 'ore is required' });
+    }
+    if (!Number.isInteger(amount) || amount < 1) {
+        return res.status(400).json({ error: 'amount must be a whole number greater than 0' });
+    }
+
+    const result = sellOre(guildId, userId, ore, amount);
+    if (!result.ok) {
+        return res.status(400).json({ error: result.reason });
+    }
+
+    res.json({
+        ore: result.ore,
+        sold: result.sold,
+        earned: result.earned,
+        coins: result.user.coins,
+        inventory: result.inventory,
     });
 });
 
