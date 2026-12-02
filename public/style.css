@@ -1,3 +1,28 @@
 h1 {
     font-family: monospace;
 }
+#mine {
+    display: grid;
+    gap: 2px;
+    max-width: 420px;
+    margin: 0 auto;
+}
+
+.cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.block-empty   { background: transparent; border: 1px dashed #3a3848; }
+.block-dirt    { background: #8b5a2b; }
+.block-stone   { background: #7a7a7a; }
+.block-coal    { background: #2e2e2e; }
+.block-copper  { background: #c96d3a; }
+.block-silver  { background: #c9ccd1; color: #333; }
+.block-gold    { background: #e6b422; color: #333; }
+.block-bedrock { background: #111; border: 1px solid #444; }
