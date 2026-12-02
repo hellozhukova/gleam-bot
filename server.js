@@ -1,9 +1,12 @@
 const express = require('express');
+const path = require('path');
 const { refreshEnergy, MAX_ENERGY, hitBlock, getInventory, sellOre, PICKAXE_RECIPES, upgradePickaxeWithOre } = require('./game-logic');
 const { getBlocks, MINE_WIDTH } = require('./mine-map');
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
 
 const PORT = 3000;
 const MAX_MAP_ROWS = 50;
