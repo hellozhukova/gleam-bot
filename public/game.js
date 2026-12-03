@@ -18,8 +18,8 @@ async function loadMap(from, to) {
     return response.json();
 }
 
-async function loadPlayer(from, to) {
-    const url = `/api/player?guildId=${GUILD_ID}&userId=${USER_ID}&mine=${MINE}&from=${from}&to=${to}`;
+async function loadPlayer() {
+    const url = `/api/player?guildId=${GUILD_ID}&userId=${USER_ID}`;
     const response = await fetch(url);
 
     if (!response.ok) {
@@ -28,6 +28,16 @@ async function loadPlayer(from, to) {
     }
 
     return response.json();
+}
+
+async function sendHit(x, y) {
+    const response = await fetch('/api/hit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guildId: GUILD_ID, userId: USER_ID, mine: MINE, x, y }),
+    });
+
+    return { ok: response.ok, data: await response.json() };
 }
 
 function renderMap(map) {
@@ -75,6 +85,32 @@ function renderStats() {
     depth.textContent = `${getDepth(map.blocks)} m`;
 }
 
+function updateBlock(newBlock) {
+    const block = map.blocks.find((b) => b.x === newBlock.x && b.y === newBlock.y);
+    if (block) {
+        Object.assign(block, newBlock);
+    }
+}
+
+async function onCellClick(event) {
+    const cell = event.target.closest('.cell');
+    if (!cell) return;
+
+    const x = Number(cell.dataset.x);
+    const y = Number(cell.dataset.y);
+
+    const result = await sendHit(x, y);
+    if (!result.ok) {
+        console.log('Hit refused:', result.data.error);
+        return;
+    }
+
+    updateBlock(result.data.block);
+    player.energy = result.data.energy;
+    renderMap(map);
+    renderStats();
+}
+
 async function start() {
     map = await loadMap(0, 19);
     player = await loadPlayer();
@@ -82,6 +118,8 @@ async function start() {
 
     renderMap(map);
     renderStats();
+
+    document.getElementById('mine').addEventListener('click', onCellClick);
 }
 
 start();
