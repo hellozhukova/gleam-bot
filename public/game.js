@@ -2,10 +2,19 @@ const GUILD_ID = 'test';
 const USER_ID = 'test';
 const MINE = 'copper_cave';
 const MAX_HITS = { silver: 2, gold: 3 };
+const ERROR_MESSAGES = {
+    not_reachable: 'Too far. Dig a path first.',
+    bedrock: "This rock can't be broken.",
+    no_energy: 'Out of energy.',
+    already_dug: null,
+    no_block: null,
+}
+const GENERIC_ERROR = 'Something went wrong. Try again.';
 
 let player = null;
 let map = null;
 let isHitting = false;
+let toastTimer = null;
 
 async function loadMap(from, to) {
     const url = `/api/map?guildId=${GUILD_ID}&userId=${USER_ID}&mine=${MINE}&from=${from}&to=${to}`;
@@ -105,6 +114,28 @@ function showOrePopUp(x, y, ore) {
 
     setTimeout(() => popup.remove(), 1000);
 }
+function showToast(text) {
+    const toast = document.getElementById('toast');
+    toast.textContent = text;
+    toast.classList.add('visible');
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.remove('visible');
+    }, 2500);
+}
+
+function showHitError(code) {
+    const message = ERROR_MESSAGES[code];
+
+    if (message === null) return;
+    if (message === undefined) {
+        showToast(GENERIC_ERROR);
+        return;
+    }
+
+    showToast(message);
+}
 
 async function onCellClick(event) {
     if (isHitting) return;
@@ -120,7 +151,7 @@ async function onCellClick(event) {
     try {
         const result = await sendHit(x, y);
         if (!result.ok) {
-            console.log('Hit refused:', result.data.error);
+            showHitError(result.data.error);
             return;
         }
 
@@ -132,6 +163,9 @@ async function onCellClick(event) {
         if (result.data.ore) {
             showOrePopUp(x, y, result.data.ore);
         }
+    } catch (error) {
+        console.error(error);
+        showToast(GENERIC_ERROR);
     } finally {
         isHitting = false;
     }

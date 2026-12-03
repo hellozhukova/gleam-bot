@@ -71,6 +71,25 @@ h1 {
     to   { transform: translate(-50%, -24px); opacity: 0; }
 }
 
+#toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #2b2938;
+    color: #f3efe6;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+}
+
+#toast.visible {
+    opacity: 1;
+}
+
 .block-empty   { background: transparent; border: 1px dashed #3a3848; }
 .block-dirt    { background: #8b5a2b; }
 .block-stone   { background: #7a7a7a; }
