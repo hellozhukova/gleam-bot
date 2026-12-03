@@ -1,0 +1,185 @@
+const GUILD_ID = 'test';
+const USER_ID = 'test';
+const MINE = 'copper_cave';
+const MAX_HITS = { silver: 2, gold: 3 };
+const ERROR_MESSAGES = {
+    not_reachable: 'Too far. Dig a path first.',
+    bedrock: "This rock can't be broken.",
+    no_energy: 'Out of energy.',
+    already_dug: null,
+    no_block: null,
+}
+const GENERIC_ERROR = 'Something went wrong. Try again.';
+
+let player = null;
+let map = null;
+let isHitting = false;
+let toastTimer = null;
+
+async function loadMap(from, to) {
+    const url = `/api/map?guildId=${GUILD_ID}&userId=${USER_ID}&mine=${MINE}&from=${from}&to=${to}`;
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+        console.error('Map request failed', response.status);
+        return null;
+    }
+
+    return response.json();
+}
+
+async function loadPlayer() {
+    const url = `/api/player?guildId=${GUILD_ID}&userId=${USER_ID}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        console.error('Player request failed', response.status);
+        return null;
+    }
+
+    return response.json();
+}
+
+async function sendHit(x, y) {
+    const response = await fetch('/api/hit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guildId: GUILD_ID, userId: USER_ID, mine: MINE, x, y }),
+    });
+
+    return { ok: response.ok, data: await response.json() };
+}
+
+function renderMap(map) {
+    const container = document.querySelector('#mine');
+    container.innerHTML = '';
+    container.style.gridTemplateColumns = `repeat(${map.width}, 1fr)`;
+
+    for (const block of map.blocks) {
+        const type = block.dug ? 'empty' : block.type;
+
+        const cell = document.createElement('div');
+        cell.classList.add('cell', `block-${type}`);
+        cell.dataset.x = block.x;
+        cell.dataset.y = block.y;
+
+        if (MAX_HITS[type] && block.hitsLeft < MAX_HITS[type]) {
+            cell.textContent = block.hitsLeft;
+        }
+
+        container.appendChild(cell);
+    }
+}
+
+function getDepth(blocks) {
+    let depth = 0;
+    for (const block of blocks) {
+        if (block.dug && block.y > depth) {
+            depth = block.y;
+        }
+    }
+
+    return depth;
+}
+
+function renderStats() {
+    const fill = document.getElementById('energy-fill');
+    const energyText = document.getElementById('energy-text');
+    const coins = document.getElementById('coins');
+    const depth = document.getElementById('depth');
+
+    const percent = player.energy / player.maxEnergy * 100;
+    fill.style.width = `${percent}%`;
+    energyText.textContent = `${player.energy}/${player.maxEnergy}`;
+    coins.textContent = player.coins;
+    depth.textContent = `${getDepth(map.blocks)} m`;
+}
+
+function updateBlock(newBlock) {
+    const block = map.blocks.find((b) => b.x === newBlock.x && b.y === newBlock.y);
+    if (block) {
+        Object.assign(block, newBlock);
+    }
+}
+
+function showOrePopUp(x, y, ore) {
+    const cell = document.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`)
+    if (!cell) return;
+
+    const popup = document.createElement('div');
+    popup.classList.add('ore-popup');
+    popup.textContent = `+1 ${ore}`;
+
+    cell.appendChild(popup);
+
+    setTimeout(() => popup.remove(), 1000);
+}
+function showToast(text) {
+    const toast = document.getElementById('toast');
+    toast.textContent = text;
+    toast.classList.add('visible');
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.remove('visible');
+    }, 2500);
+}
+
+function showHitError(code) {
+    const message = ERROR_MESSAGES[code];
+
+    if (message === null) return;
+    if (message === undefined) {
+        showToast(GENERIC_ERROR);
+        return;
+    }
+
+    showToast(message);
+}
+
+async function onCellClick(event) {
+    if (isHitting) return;
+    
+    const cell = event.target.closest('.cell');
+    if (!cell) return;
+
+    const x = Number(cell.dataset.x);
+    const y = Number(cell.dataset.y);
+
+    isHitting = true;
+
+    try {
+        const result = await sendHit(x, y);
+        if (!result.ok) {
+            showHitError(result.data.error);
+            return;
+        }
+
+        updateBlock(result.data.block);
+        player.energy = result.data.energy;
+        renderMap(map);
+        renderStats();
+
+        if (result.data.ore) {
+            showOrePopUp(x, y, result.data.ore);
+        }
+    } catch (error) {
+        console.error(error);
+        showToast(GENERIC_ERROR);
+    } finally {
+        isHitting = false;
+    }
+}
+
+async function start() {
+    map = await loadMap(0, 19);
+    player = await loadPlayer();
+    if (!map || !player) return;
+
+    renderMap(map);
+    renderStats();
+
+    document.getElementById('mine').addEventListener('click', onCellClick);
+}
+
+start();
