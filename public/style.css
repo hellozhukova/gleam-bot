@@ -50,6 +50,27 @@ h1 {
     transition: width 0.2s;
 }
 
+.cell {
+    position: relative;
+}
+
+.ore-popup {
+    position: absolute;
+    left: 50%;
+    top: -6px;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: bold;
+    color: #f2c94c;
+    pointer-events: none;
+    animation: float-up 1s forwards;
+}
+
+@keyframes float-up {
+    from { transform: translate(-50%, 0); opacity: 1; }
+    to   { transform: translate(-50%, -24px); opacity: 0; }
+}
+
 .block-empty   { background: transparent; border: 1px dashed #3a3848; }
 .block-dirt    { background: #8b5a2b; }
 .block-stone   { background: #7a7a7a; }

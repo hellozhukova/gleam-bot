@@ -5,6 +5,7 @@ const MAX_HITS = { silver: 2, gold: 3 };
 
 let player = null;
 let map = null;
+let isHitting = false;
 
 async function loadMap(from, to) {
     const url = `/api/map?guildId=${GUILD_ID}&userId=${USER_ID}&mine=${MINE}&from=${from}&to=${to}`;
@@ -92,23 +93,48 @@ function updateBlock(newBlock) {
     }
 }
 
+function showOrePopUp(x, y, ore) {
+    const cell = document.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`)
+    if (!cell) return;
+
+    const popup = document.createElement('div');
+    popup.classList.add('ore-popup');
+    popup.textContent = `+1 ${ore}`;
+
+    cell.appendChild(popup);
+
+    setTimeout(() => popup.remove(), 1000);
+}
+
 async function onCellClick(event) {
+    if (isHitting) return;
+    
     const cell = event.target.closest('.cell');
     if (!cell) return;
 
     const x = Number(cell.dataset.x);
     const y = Number(cell.dataset.y);
 
-    const result = await sendHit(x, y);
-    if (!result.ok) {
-        console.log('Hit refused:', result.data.error);
-        return;
-    }
+    isHitting = true;
 
-    updateBlock(result.data.block);
-    player.energy = result.data.energy;
-    renderMap(map);
-    renderStats();
+    try {
+        const result = await sendHit(x, y);
+        if (!result.ok) {
+            console.log('Hit refused:', result.data.error);
+            return;
+        }
+
+        updateBlock(result.data.block);
+        player.energy = result.data.energy;
+        renderMap(map);
+        renderStats();
+
+        if (result.data.ore) {
+            showOrePopUp(x, y, result.data.ore);
+        }
+    } finally {
+        isHitting = false;
+    }
 }
 
 async function start() {
