@@ -50,24 +50,28 @@ async function sendHit(x, y) {
     return { ok: response.ok, data: await response.json() };
 }
 
+function createCell(block) {
+    const type = block.dug ? 'empty' : block.type;
+
+    const cell = document.createElement('div');
+    cell.classList.add('cell', `block-${type}`);
+    cell.dataset.x = block.x;
+    cell.dataset.y = block.y;
+
+    if (MAX_HITS[type] && block.hitsLeft < MAX_HITS[type]) {
+        cell.textContent = block.hitsLeft;
+    }
+
+    return cell;
+}
+
 function renderMap(map) {
     const container = document.querySelector('#mine');
     container.innerHTML = '';
     container.style.gridTemplateColumns = `repeat(${map.width}, 1fr)`;
 
     for (const block of map.blocks) {
-        const type = block.dug ? 'empty' : block.type;
-
-        const cell = document.createElement('div');
-        cell.classList.add('cell', `block-${type}`);
-        cell.dataset.x = block.x;
-        cell.dataset.y = block.y;
-
-        if (MAX_HITS[type] && block.hitsLeft < MAX_HITS[type]) {
-            cell.textContent = block.hitsLeft;
-        }
-
-        container.appendChild(cell);
+        container.appendChild(createCell(block));
     }
 }
 
