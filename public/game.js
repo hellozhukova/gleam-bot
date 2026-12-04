@@ -11,12 +11,14 @@ const ERROR_MESSAGES = {
 }
 const GENERIC_ERROR = 'Something went wrong. Try again.';
 const ROWS_PER_LOAD = 20;
+const LOAD_AHEAD = 10;
 
 let player = null;
 let map = null;
 let isHitting = false;
 let toastTimer = null;
 let loadedTo = -1;
+let isLoadingRows = false;
 
 async function loadMap(from, to) {
     const url = `/api/map?guildId=${GUILD_ID}&userId=${USER_ID}&mine=${MINE}&from=${from}&to=${to}`;
@@ -77,6 +79,14 @@ function renderMap(map) {
     }
 }
 
+function appendRows(blocks) {
+    const container = document.getElementById('mine');
+
+    for (const block of blocks) {
+        container.appendChild(createCell(block));
+    }
+}
+
 function getDepth(blocks) {
     let depth = 0;
     for (const block of blocks) {
@@ -86,6 +96,25 @@ function getDepth(blocks) {
     }
 
     return depth;
+}
+
+async function loadMoreRowsIfNeeded() {
+    if (isLoadingRows) return;
+    if (getDepth(map.blocks) < loadedTo - LOAD_AHEAD) return;
+
+    isLoadingRows = true;
+    try {
+        const from = loadedTo + 1;
+        const to = loadedTo + ROWS_PER_LOAD;
+        const newMap = await loadMap(from, to);
+        if (!newMap) return;
+
+        map.blocks.push(...newMap.blocks);
+        appendRows(newMap.blocks);
+        loadedTo = to;
+    } finally {
+        isLoadingRows = false;
+    }
 }
 
 function renderStats() {
@@ -165,6 +194,7 @@ async function onCellClick(event) {
         player.energy = result.data.energy;
         renderMap(map);
         renderStats();
+        await loadMoreRowsIfNeeded();
 
         if (result.data.ore) {
             showOrePopUp(x, y, result.data.ore);
@@ -184,7 +214,7 @@ async function start() {
     
     player = await loadPlayer();
     if (!player) return;
-    
+
     renderMap(map);
     renderStats();
 
