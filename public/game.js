@@ -10,11 +10,13 @@ const ERROR_MESSAGES = {
     no_block: null,
 }
 const GENERIC_ERROR = 'Something went wrong. Try again.';
+const ROWS_PER_LOAD = 20;
 
 let player = null;
 let map = null;
 let isHitting = false;
 let toastTimer = null;
+let loadedTo = -1;
 
 async function loadMap(from, to) {
     const url = `/api/map?guildId=${GUILD_ID}&userId=${USER_ID}&mine=${MINE}&from=${from}&to=${to}`;
@@ -176,10 +178,13 @@ async function onCellClick(event) {
 }
 
 async function start() {
-    map = await loadMap(0, 19);
+    map = await loadMap(0, ROWS_PER_LOAD - 1);
+    if (!map) return;
+    loadedTo = ROWS_PER_LOAD - 1;
+    
     player = await loadPlayer();
-    if (!map || !player) return;
-
+    if (!player) return;
+    
     renderMap(map);
     renderStats();
 
