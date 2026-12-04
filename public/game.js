@@ -137,8 +137,19 @@ function updateBlock(newBlock) {
     }
 }
 
+function findCell(x, y) {
+    return document.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`);
+}
+
+function scrollToCell(x, y) {
+    const cell = findCell(x, y);
+    if (!cell) return;
+
+    cell.scrollIntoView({ behavior: 'smooth', block: 'center'});
+}
+
 function showOrePopUp(x, y, ore) {
-    const cell = document.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`)
+    const cell = findCell(x, y);
     if (!cell) return;
 
     const popup = document.createElement('div');
@@ -195,6 +206,7 @@ async function onCellClick(event) {
         renderMap(map);
         renderStats();
         await loadMoreRowsIfNeeded();
+        scrollToCell(x, y);
 
         if (result.data.ore) {
             showOrePopUp(x, y, result.data.ore);
