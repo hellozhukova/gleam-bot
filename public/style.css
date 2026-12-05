@@ -1,22 +1,16 @@
-h1 {
-    font-family: monospace;
-}
-#mine {
-    display: grid;
-    gap: 2px;
-    max-width: 420px;
-    margin: 0 auto;
+body {
+    margin: 0;
+    padding: 16px;
+    background: #1b1a24;
+    color: #f3efe6;
+    font-family: system-ui, sans-serif;
 }
 
-.cell {
-    aspect-ratio: 1;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    font-weight: bold;
+h1 {
+    text-align: center;
 }
+
+/* Stats bar */
 
 #stats {
     display: flex;
@@ -27,6 +21,8 @@ h1 {
     padding: 8px 0;
     position: sticky;
     top: 0;
+    z-index: 2;
+    background: #1b1a24;
 }
 
 .stat {
@@ -50,9 +46,52 @@ h1 {
     transition: width 0.2s;
 }
 
+/* Mine grid */
+
+#mine-wrap {
+    position: relative;
+    max-width: 420px;
+    margin: 0 auto;
+}
+
+#mine {
+    display: grid;
+    gap: 2px;
+}
+
 .cell {
     position: relative;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: bold;
 }
+
+.block-empty   { background: transparent; border: 1px dashed #3a3848; }
+.block-dirt    { background: #8b5a2b; }
+.block-stone   { background: #7a7a7a; }
+.block-coal    { background: #2e2e2e; }
+.block-copper  { background: #c96d3a; }
+.block-silver  { background: #c9ccd1; color: #333; }
+.block-gold    { background: #e6b422; color: #333; }
+.block-bedrock { background: #111; border: 1px solid #444; }
+
+/* Miner */
+
+#miner {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Found ore popup */
 
 .ore-popup {
     position: absolute;
@@ -71,6 +110,8 @@ h1 {
     to   { transform: translate(-50%, -24px); opacity: 0; }
 }
 
+/* Toast */
+
 #toast {
     position: fixed;
     left: 50%;
@@ -84,17 +125,9 @@ h1 {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s;
+    z-index: 3;
 }
 
 #toast.visible {
     opacity: 1;
 }
-
-.block-empty   { background: transparent; border: 1px dashed #3a3848; }
-.block-dirt    { background: #8b5a2b; }
-.block-stone   { background: #7a7a7a; }
-.block-coal    { background: #2e2e2e; }
-.block-copper  { background: #c96d3a; }
-.block-silver  { background: #c9ccd1; color: #333; }
-.block-gold    { background: #e6b422; color: #333; }
-.block-bedrock { background: #111; border: 1px solid #444; }

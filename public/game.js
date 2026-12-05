@@ -8,7 +8,7 @@ const ERROR_MESSAGES = {
     no_energy: 'Out of energy.',
     already_dug: null,
     no_block: null,
-}
+};
 const GENERIC_ERROR = 'Something went wrong. Try again.';
 const ROWS_PER_LOAD = 20;
 const LOAD_AHEAD = 10;
@@ -19,11 +19,14 @@ let isHitting = false;
 let toastTimer = null;
 let loadedTo = -1;
 let isLoadingRows = false;
+let miner = { x: 3, y: 0 };
+
+// --- Server requests ---
 
 async function loadMap(from, to) {
     const url = `/api/map?guildId=${GUILD_ID}&userId=${USER_ID}&mine=${MINE}&from=${from}&to=${to}`;
     const response = await fetch(url);
-    
+
     if (!response.ok) {
         console.error('Map request failed', response.status);
         return null;
@@ -53,6 +56,8 @@ async function sendHit(x, y) {
 
     return { ok: response.ok, data: await response.json() };
 }
+
+// --- Drawing the mine ---
 
 function createCell(block) {
     const type = block.dug ? 'empty' : block.type;
@@ -86,6 +91,8 @@ function appendRows(blocks) {
         container.appendChild(createCell(block));
     }
 }
+
+// --- Stats bar ---
 
 function getDepth(blocks) {
     let depth = 0;
@@ -130,6 +137,8 @@ function renderStats() {
     depth.textContent = `${getDepth(map.blocks)} m`;
 }
 
+// --- Cells and miner ---
+
 function updateBlock(newBlock) {
     const block = map.blocks.find((b) => b.x === newBlock.x && b.y === newBlock.y);
     if (block) {
@@ -145,8 +154,21 @@ function scrollToCell(x, y) {
     const cell = findCell(x, y);
     if (!cell) return;
 
-    cell.scrollIntoView({ behavior: 'smooth', block: 'center'});
+    cell.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+
+function placeMiner() {
+    const cell = findCell(miner.x, miner.y);
+    if (!cell) return;
+
+    const minerElement = document.getElementById('miner');
+    minerElement.style.left = cell.offsetLeft + 'px';
+    minerElement.style.top = cell.offsetTop + 'px';
+    minerElement.style.width = cell.offsetWidth + 'px';
+    minerElement.style.height = cell.offsetHeight + 'px';
+}
+
+// --- Messages ---
 
 function showOrePopUp(x, y, ore) {
     const cell = findCell(x, y);
@@ -160,6 +182,7 @@ function showOrePopUp(x, y, ore) {
 
     setTimeout(() => popup.remove(), 1000);
 }
+
 function showToast(text) {
     const toast = document.getElementById('toast');
     toast.textContent = text;
@@ -183,9 +206,11 @@ function showHitError(code) {
     showToast(message);
 }
 
+// --- Player actions ---
+
 async function onCellClick(event) {
     if (isHitting) return;
-    
+
     const cell = event.target.closest('.cell');
     if (!cell) return;
 
@@ -204,6 +229,7 @@ async function onCellClick(event) {
         updateBlock(result.data.block);
         player.energy = result.data.energy;
         renderMap(map);
+        placeMiner();
         renderStats();
         await loadMoreRowsIfNeeded();
         scrollToCell(x, y);
@@ -219,18 +245,22 @@ async function onCellClick(event) {
     }
 }
 
+// --- Start ---
+
 async function start() {
     map = await loadMap(0, ROWS_PER_LOAD - 1);
     if (!map) return;
     loadedTo = ROWS_PER_LOAD - 1;
-    
+
     player = await loadPlayer();
     if (!player) return;
 
     renderMap(map);
+    placeMiner();
     renderStats();
 
     document.getElementById('mine').addEventListener('click', onCellClick);
+    window.addEventListener('resize', placeMiner);
 }
 
 start();
